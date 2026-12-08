@@ -1,16 +1,17 @@
 import { Request, Response, NextFunction } from 'express';
-import { getRepository } from 'typeorm';
 
-import { Client } from 'orm/entities/logistics/Client';
-import { CustomError } from 'utils/response/custom-error/CustomError';
+import { ClientResponseDTO } from 'dto/ClientResponseDTO';
+import { ClientService } from 'services/ClientService';
 
 export const list = async (req: Request, res: Response, next: NextFunction) => {
-  const clientRepository = getRepository(Client);
   try {
-    const clients = await clientRepository.find({ order: { clientNumber: 'ASC' } });
-    res.customSuccess(200, 'List of clients.', clients);
+    const clients = await new ClientService().findAll();
+    res.customSuccess(
+      200,
+      'List of clients.',
+      clients.map((client) => new ClientResponseDTO(client)),
+    );
   } catch (err) {
-    const customError = new CustomError(400, 'Raw', `Can't retrieve list of clients.`, null, err);
-    return next(customError);
+    return next(err);
   }
 };

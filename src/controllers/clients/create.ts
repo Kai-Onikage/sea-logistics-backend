@@ -1,27 +1,21 @@
 import { Request, Response, NextFunction } from 'express';
-import { getRepository } from 'typeorm';
 
-import { Client } from 'orm/entities/logistics/Client';
-import { CustomError } from 'utils/response/custom-error/CustomError';
+import { ClientResponseDTO } from 'dto/ClientResponseDTO';
+import { ClientService } from 'services/ClientService';
 
 export const create = async (req: Request, res: Response, next: NextFunction) => {
-  const { clientName, clientContactPerson, clientPhone, clientEmail, clientCountry, clientAddress } = req.body;
-
-  const clientRepository = getRepository(Client);
+  const { name, contactPerson, phone, email, country, address } = req.body;
   try {
-    const client = clientRepository.create({
-      clientName,
-      clientContactPerson,
-      clientPhone,
-      clientEmail,
-      clientCountry,
-      clientAddress,
+    const client = await new ClientService().create({
+      name: name.trim(),
+      contactPerson: contactPerson.trim(),
+      phone: phone.trim(),
+      email: email.trim(),
+      country: country.trim(),
+      address: address.trim(),
     });
-    await clientRepository.save(client);
-
-    res.customSuccess(201, 'Client successfully created.', client);
+    res.customSuccess(201, 'Client successfully created.', new ClientResponseDTO(client));
   } catch (err) {
-    const customError = new CustomError(409, 'Raw', `Client '${clientEmail}' can't be created.`, null, err);
-    return next(customError);
+    return next(err);
   }
 };

@@ -1,27 +1,19 @@
 import { Request, Response, NextFunction } from 'express';
-import { getRepository } from 'typeorm';
 
-import { CargoOrder } from 'orm/entities/logistics/CargoOrder';
-import { CustomError } from 'utils/response/custom-error/CustomError';
+import { CargoOrderResponseDTO } from 'dto/CargoOrderResponseDTO';
+import { CargoOrderService } from 'services/CargoOrderService';
 
 export const create = async (req: Request, res: Response, next: NextFunction) => {
-  const { clientNumber, orderStatusId, employeeNumber, orderDate } = req.body;
-
-  const orderRepository = getRepository(CargoOrder);
+  const { clientId, statusId, employeeId, orderDate } = req.body;
   try {
-    const order = orderRepository.create({ clientNumber, orderStatusId, employeeNumber });
-    if (orderDate) {
-      order.orderDate = orderDate;
-    }
-    await orderRepository.save(order);
-
-    // read the saved order again with its relations, so the response contains the nested client, status, employee
-    const created = await orderRepository.findOne(order.orderNumber, {
-      relations: ['client', 'orderStatus', 'employee'],
+    const order = await new CargoOrderService().create({
+      clientId: Number(clientId),
+      statusId: Number(statusId),
+      employeeId: Number(employeeId),
+      orderDate: orderDate || undefined,
     });
-    res.customSuccess(201, 'Order successfully created.', created);
+    res.customSuccess(201, 'Order successfully created.', new CargoOrderResponseDTO(order));
   } catch (err) {
-    const customError = new CustomError(409, 'Raw', `Order can't be created.`, null, err);
-    return next(customError);
+    return next(err);
   }
 };
